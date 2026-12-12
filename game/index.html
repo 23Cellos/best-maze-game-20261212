@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lantern Labyrinth — a seeded maze adventure</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="game" aria-label="Lantern Labyrinth maze: carry your lantern through five seeded mazes, find the brass key, and reach the locked door"></canvas>
+
+<header id="hud" aria-label="Run status">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.2 2.2h-2.4L12 2zM9 6h6l1 2H8L9 6zm-1 3h8v9a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9zm2 2v6h4v-6h-4z" fill="currentColor"/></svg>
+    <span class="brand-name">Lantern Labyrinth</span>
+  </div>
+  <div class="hud-stats" aria-label="Level, score, time, moves and gems">
+    <span class="stat"><label>Level</label><b id="hud-level">1 · Ember Entry</b></span>
+    <span class="stat"><label>Score</label><b id="hud-score">0</b></span>
+    <span class="stat"><label>Time</label><b id="hud-time">0:00</b></span>
+    <span class="stat"><label>Moves</label><b id="hud-moves">0</b></span>
+    <span class="stat"><label>Gems</label><b id="hud-gems">0/6</b></span>
+    <span class="stat hearts-stat"><label>Hearts</label><b id="hearts" aria-label="3 hearts">♥♥♥</b></span>
+    <span class="stat"><label>Key</label><b id="key-pill" class="key-pill">not found</b></span>
+  </div>
+  <nav class="hud-actions" aria-label="Game actions">
+    <button id="btn-hint" type="button" title="Hint sparkles (H)">✦ Hint <span id="hints-count">3</span></button>
+    <button id="btn-pause" type="button" title="Pause (P)">❚❚ Pause</button>
+    <button id="btn-mute" type="button" title="Sound on or off (M)" aria-pressed="false">♪ Sound</button>
+    <button id="btn-restart" type="button" title="Restart this level (R)">↻ Restart</button>
+  </nav>
+</header>
+
+<aside id="map-card" aria-label="Explored map">
+  <div class="map-title">Explored map <span id="map-percent">4% revealed</span></div>
+  <canvas id="minimap" width="336" height="240" aria-label="Minimap of the explored maze"></canvas>
+  <p id="objective">Find the brass key, then unlock the glowing door.</p>
+</aside>
+
+<div id="toast" role="status"></div>
+<div id="flash" aria-hidden="true"></div>
+<p id="status" class="sr-only" role="status" aria-live="polite"></p>
+
+<div id="touch-pad" aria-label="On-screen movement pad">
+  <button type="button" data-move="up" aria-label="Move up">▲</button>
+  <button type="button" data-move="left" aria-label="Move left">◀</button>
+  <button type="button" data-move="down" aria-label="Move down">▼</button>
+  <button type="button" data-move="right" aria-label="Move right">▶</button>
+</div>
+<div id="touch-actions">
+  <button id="touch-hint" type="button">✦ Hint</button>
+  <button id="touch-pause" type="button">❚❚</button>
+</div>
+
+<section id="screen-title" class="screen" aria-label="Title screen">
+  <div class="panel title-panel">
+    <svg class="title-lantern" viewBox="0 0 48 64" aria-hidden="true"><path d="M24 2l3 6h-6l3-6zM16 12h16l3 6H13l3-6zm-4 10h24v30a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6V22zm6 7v24h12V29H18z" fill="currentColor"/></svg>
+    <h1>Lantern Labyrinth</h1>
+    <p class="tagline">Five seeded mazes. One brass key per door. Ghosts in the dark.</p>
+    <div class="howto">
+      <div><b>Goal</b><span>Find the <em class="gold">brass key</em>, unlock the door, climb deeper. Grab gems for score — but a ghost touch costs a heart and sends you back to the gate.</span></div>
+      <div><b>Move</b><span><kbd>W A S D</kbd> or arrow keys · swipe or the on-screen pad on touch screens</span></div>
+      <div><b>Tools</b><span><kbd>H</kbd> hint sparkles show the true path for a few seconds (3 per level) · portals on deeper levels fold the maze · <kbd>P</kbd> pause · <kbd>M</kbd> mute · <kbd>R</kbd> restart level</span></div>
+    </div>
+    <button id="btn-start" type="button" class="big-button">Light the lantern</button>
+    <p class="panel-note" id="title-best">No escapes yet — your lantern awaits.</p>
+  </div>
+</section>
+
+<section id="screen-pause" class="screen" hidden aria-label="Paused">
+  <div class="panel">
+    <h2>Paused</h2>
+    <p>The ghosts wait with you. The timer is holding its breath.</p>
+    <div class="panel-actions">
+      <button id="btn-resume" type="button" class="big-button">Resume</button>
+      <button id="btn-restart-pause" type="button">Restart level</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-complete" class="screen" hidden aria-label="Level complete">
+  <div class="panel">
+    <h2 id="complete-title">Through the door!</h2>
+    <p id="complete-stats">Level complete.</p>
+    <button id="btn-next" type="button" class="big-button">Deeper still →</button>
+  </div>
+</section>
+
+<section id="screen-victory" class="screen" hidden aria-label="Victory">
+  <div class="panel victory-panel">
+    <svg class="title-lantern" viewBox="0 0 48 64" aria-hidden="true"><path d="M24 2l3 6h-6l3-6zM16 12h16l3 6H13l3-6zm-4 10h24v30a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6V22zm6 7v24h12V29H18z" fill="currentColor"/></svg>
+    <h2>You lit the way out!</h2>
+    <p id="victory-stats">All five labyrinths conquered.</p>
+    <button id="btn-again" type="button" class="big-button">Play again</button>
+  </div>
+</section>
+
+<section id="screen-over" class="screen" hidden aria-label="Game over">
+  <div class="panel">
+    <h2>The lantern gutters out…</h2>
+    <p id="over-stats">The ghosts carried the dark home.</p>
+    <button id="btn-retry" type="button" class="big-button">Relight and retry</button>
+  </div>
+</section>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

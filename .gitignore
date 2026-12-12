@@ -1,0 +1,26 @@
+# Local build output (main.ts writes the submission output here)
+out/
+output/
+
+# Transcripts, bundles and other local session material — never part of the entry
+transcripts.tar.gz
+*.bundle
+*-bundle.tar.gz
+*-transcripts.tar.gz
+session*.json
+*-opencode.log
+*-opencode2.log
+*-check.log
+*-bundle.log
+
+# Local logs and scratch files
+*.log
+makefun-run.json
+delegation.txt
+entry-message.txt
+wallet.json
+
+# Editor / OS noise
+.DS_Store
+*.swp
+*~
